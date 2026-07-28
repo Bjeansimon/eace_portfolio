@@ -1,0 +1,29 @@
+{
+  "engine": "statsmodels.MixedLM",
+  "coefficients": {
+    "Intercept": 40.483306226539234,
+    "C(Cohort_Type)[T.Salvage]": 2.6774468085103766,
+    "Days_Since_Injury": 0.007580615217926289,
+    "Group Var": 0.007256660226185576
+  },
+  "p_values": {
+    "Intercept": 0.0,
+    "C(Cohort_Type)[T.Salvage]": 5.488924176338558e-10,
+    "Days_Since_Injury": 1.812110305007779e-19,
+    "Group Var": 0.7346701912724578
+  },
+  "conf_int_2.5%": {
+    "Intercept": 39.72918559214913,
+    "C(Cohort_Type)[T.Salvage]": 1.8316504746553233,
+    "Days_Since_Injury": 0.0059341612547405736,
+    "Group Var": -0.0347084155789798
+  },
+  "conf_int_97.5%": {
+    "Intercept": 41.23742686092934,
+    "C(Cohort_Type)[T.Salvage]": 3.52324314236543,
+    "Days_Since_Injury": 0.009227069181112005,
+    "Group Var": 0.04922173603135095
+  },
+  "n_obs": 940,
+  "n_groups": 188
+}

@@ -1,0 +1,23 @@
+{
+  "engine": "sklearn.GradientBoostingClassifier (DEMO FALLBACK - install xgboost for production model per TSD spec)",
+  "best_params": {
+    "learning_rate": 0.01,
+    "max_depth": 3,
+    "n_estimators": 400
+  },
+  "cv_auc": 0.6403843113408331,
+  "holdout_auc": 0.5965401785714285,
+  "feature_importances": {
+    "Age": 0.06090537389636226,
+    "ISS_Score": 0.13517676131794762,
+    "BMI": 0.0607911810917181,
+    "Injury_Severity_Index": 0.12928717163048362,
+    "Cohort_Type_Flag": 0.11105742634828304,
+    "Pre_Existing_Diabetes": 4.055205736121824e-06,
+    "Surgeries_First_30d": 0.005565356268727303,
+    "SMFA_Mobility": 0.11616080681541602,
+    "SMFA_Emotional": 0.22574548077064466,
+    "PTSD_Checklist": 0.11323642360520889,
+    "Time_to_Rehab": 0.04206996304947239
+  }
+}

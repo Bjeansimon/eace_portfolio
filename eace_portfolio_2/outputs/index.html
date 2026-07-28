@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EACE-2026-0011 — Trauma Outcomes Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{
+  --bg:#0B0E14;
+  --panel:#12161F;
+  --panel2:#161B26;
+  --line:#232938;
+  --ink:#E7EAF0;
+  --dim:#8892A6;
+  --cyan:#4FD1C5;
+  --amber:#F0A860;
+  --violet:#9D8CF7;
+  --red:#F0736B;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--ink);font-family:'IBM Plex Sans',sans-serif;font-size:14.5px;}
+.mono{font-family:'IBM Plex Mono',monospace;}
+h1,h2,h3{font-family:'Space Grotesk',sans-serif;font-weight:600;}
+
+.app{display:grid;grid-template-columns:240px 1fr;min-height:100vh;}
+
+.sidebar{
+  background:var(--panel);
+  border-right:1px solid var(--line);
+  padding:26px 18px;
+  position:sticky;top:0;height:100vh;
+  display:flex;flex-direction:column;
+}
+.brand .id{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--cyan);letter-spacing:.08em;}
+.brand h1{font-size:18px;line-height:1.25;margin-top:8px;color:#fff;}
+.brand .status{display:flex;align-items:center;gap:6px;margin-top:14px;font-size:11px;color:var(--dim);}
+.brand .status .dot{width:6px;height:6px;border-radius:50%;background:var(--cyan);box-shadow:0 0 8px var(--cyan);}
+
+.navlist{margin-top:32px;display:flex;flex-direction:column;gap:2px;flex:1;}
+.navlist button{
+  all:unset;cursor:pointer;
+  display:flex;align-items:center;gap:10px;
+  padding:10px 12px;border-radius:6px;
+  font-size:13px;color:var(--dim);
+  transition:background .12s, color .12s;
+}
+.navlist button .n{font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:#4A5468;width:16px;}
+.navlist button:hover{background:var(--panel2);color:var(--ink);}
+.navlist button.active{background:#1B2436;color:#fff;}
+.navlist button.active .n{color:var(--cyan);}
+
+.sidebar-foot{font-size:10.5px;color:#4A5468;font-family:'IBM Plex Mono',monospace;line-height:1.6;margin-top:20px;}
+
+main{padding:32px 40px 60px;max-width:1180px;}
+.panel{display:none;}
+.panel.active{display:block;animation:fade .25s ease;}
+@keyframes fade{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:translateY(0);}}
+
+.panel-head{margin-bottom:26px;}
+.panel-head .eyebrow{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--cyan);letter-spacing:.1em;text-transform:uppercase;margin-bottom:8px;}
+.panel-head h2{font-size:24px;color:#fff;}
+.panel-head p{color:var(--dim);max-width:70ch;margin-top:8px;font-size:14px;}
+
+.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:28px;}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px 18px;}
+.kpi .v{font-family:'Space Grotesk',sans-serif;font-size:26px;color:#fff;}
+.kpi .l{font-size:11px;color:var(--dim);margin-top:4px;text-transform:uppercase;letter-spacing:.04em;}
+.kpi .v.cyan{color:var(--cyan);} .kpi .v.amber{color:var(--amber);} .kpi .v.violet{color:var(--violet);}
+
+.grid-2{display:grid;grid-template-columns:1.15fr 1fr;gap:20px;}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;}
+@media(max-width:900px){.grid-2,.grid-3{grid-template-columns:1fr;} .kpi-row{grid-template-columns:repeat(2,1fr);}}
+
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:20px;}
+.card h3{font-size:13.5px;color:#fff;font-weight:600;margin-bottom:3px;font-family:'IBM Plex Sans',sans-serif;}
+.card .muted{color:var(--dim);font-size:11.5px;margin-bottom:14px;}
+.chart-wrap{position:relative;height:260px;}
+.chart-wrap.tall{height:340px;}
+
+table{width:100%;border-collapse:collapse;font-size:12.5px;}
+th,td{text-align:left;padding:8px 8px;border-bottom:1px solid var(--line);}
+th{font-family:'IBM Plex Mono',monospace;font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--dim);font-weight:500;}
+td.num,th.num{text-align:right;font-family:'IBM Plex Mono',monospace;}
+td.flag-ok{color:var(--cyan);} td.flag-warn{color:var(--amber);}
+
+.pill{display:inline-block;font-family:'IBM Plex Mono',monospace;font-size:10.5px;padding:2.5px 8px;border-radius:20px;background:#132A28;color:var(--cyan);border:1px solid #1E4A45;}
+.pill.warn{background:#2A2013;color:var(--amber);border-color:#4A3A1E;}
+
+.note{font-size:12px;color:var(--dim);border-left:2px solid var(--line);padding-left:12px;margin-top:16px;line-height:1.6;}
+.note strong{color:var(--ink);}
+
+.legend-row{display:flex;flex-wrap:wrap;gap:8px 16px;margin-top:12px;font-size:11.5px;color:var(--dim);}
+.legend-row span.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;}
+
+pre.code{
+  background:#0D1017;border:1px solid var(--line);border-radius:6px;padding:14px;
+  font-family:'IBM Plex Mono',monospace;font-size:11.5px;color:#B8C4DB;line-height:1.8;
+  white-space:pre-wrap;overflow-x:auto;
+}
+</style>
+</head>
+<body>
+
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="id">EACE-2026-0011</div>
+      <h1>Trauma Outcomes<br>Console</h1>
+      <div class="status"><span class="dot"></span> pipeline verified · synthetic data</div>
+    </div>
+    <nav class="navlist" id="navlist">
+      <button data-panel="overview" class="active"><span class="n">00</span> Overview</button>
+      <button data-panel="demographics"><span class="n">01</span> Demographics</button>
+      <button data-panel="balance"><span class="n">02</span> Covariate Balance</button>
+      <button data-panel="outcomes"><span class="n">03</span> Comparative Outcomes</button>
+      <button data-panel="prediction"><span class="n">04</span> RTD Prediction</button>
+      <button data-panel="klevel"><span class="n">05</span> K-Level</button>
+      <button data-panel="stack"><span class="n">06</span> System &amp; Files</button>
+    </nav>
+    <div class="sidebar-foot">
+      Team B build<br>
+      independent seed · own matching &amp; balance diagnostics<br>
+      generated pipeline output
+    </div>
+  </aside>
+
+  <main>
+
+    <section class="panel active" id="panel-overview">
+      <div class="panel-head">
+        <div class="eyebrow">00 · System Overview</div>
+        <h2>Extremity Trauma Outcomes Console</h2>
+        <p>Comparative effectiveness of limb salvage vs. amputation, 24-month return-to-duty prediction, and automated K-Level classification — with explicit covariate-balance diagnostics and ROC-based model validation added on top of the base TSD spec.</p>
+      </div>
+      <div class="kpi-row">
+        <div class="kpi"><div class="v">550</div><div class="l">Patients</div></div>
+        <div class="kpi"><div class="v">2,750</div><div class="l">Longitudinal records</div></div>
+        <div class="kpi"><div class="v cyan">94</div><div class="l">Matched pairs</div></div>
+        <div class="kpi"><div class="v amber">0.686</div><div class="l">RTD CV-AUC</div></div>
+      </div>
+      <div class="grid-3">
+        <div class="card">
+          <h3>Pillar A — Comparative Effectiveness</h3>
+          <p class="muted">Modules 4 + Balance Diagnostics</p>
+          <p style="color:var(--dim);font-size:12.5px;">Propensity Score Matching (1:1, caliper 0.2 SD) with an explicit pre/post-match Standardized Mean Difference audit — not just a matched-pairs count — before any outcome model is trusted.</p>
+        </div>
+        <div class="card">
+          <h3>Pillar B — Predictive Analytics</h3>
+          <p class="muted">Modules 5 &amp; 6</p>
+          <p style="color:var(--dim);font-size:12.5px;">Gradient-boosted 24-month RTD classifier validated with an ROC curve against a held-out set (not just a single AUC number), plus K-Means + Random Forest K-Level automation.</p>
+        </div>
+        <div class="card">
+          <h3>Data note</h3>
+          <p class="muted">Independently seeded cohort</p>
+          <p style="color:var(--dim);font-size:12.5px;">All figures are computed from a <strong style="color:var(--ink)">synthetic</strong> 550-patient cohort, independently generated for this build — no real patient data, no shared random seed with any companion analysis.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-demographics">
+      <div class="panel-head">
+        <div class="eyebrow">01 · Patient Demographics</div>
+        <h2>Baseline Characteristics</h2>
+        <p>First-record characteristics stratified by cohort. 416 Salvage · 134 Amputation.</p>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h3>Table 1 — Baseline</h3>
+          <p class="muted">Mean ± SD unless noted</p>
+          <table>
+            <thead><tr><th>Variable</th><th class="num">Salvage (n=416)</th><th class="num">Amputation (n=134)</th></tr></thead>
+            <tbody>
+              <tr><td>Age (years)</td><td class="num">37.4 ± 10.4</td><td class="num">35.7 ± 10.7</td></tr>
+              <tr><td>ISS Score</td><td class="num">18.2 ± 8.2</td><td class="num">22.6 ± 9.2</td></tr>
+              <tr><td>BMI</td><td class="num">26.5 ± 3.7</td><td class="num">26.5 ± 3.6</td></tr>
+              <tr><td>Blast mechanism</td><td class="num">128 (31%)</td><td class="num">60 (45%)</td></tr>
+              <tr><td>GSW mechanism</td><td class="num">110 (26%)</td><td class="num">29 (22%)</td></tr>
+            </tbody>
+          </table>
+          <div class="note">Amputation cohort presents with higher ISS and disproportionate blast exposure — the exact confounding pattern §02 is designed to correct for before any outcome comparison is trusted.</div>
+        </div>
+        <div class="card">
+          <h3>Injury Mechanism by Cohort</h3>
+          <p class="muted">Baseline patients, n=550</p>
+          <div class="chart-wrap"><canvas id="mechChart"></canvas></div>
+        </div>
+      </div>
+      <div class="grid-2" style="margin-top:16px;">
+        <div class="card">
+          <h3>Baseline Age Distribution</h3>
+          <div class="chart-wrap"><canvas id="ageChart"></canvas></div>
+        </div>
+        <div class="card">
+          <h3>Cohort Split</h3>
+          <div class="chart-wrap"><canvas id="cohortPie"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-balance">
+      <div class="panel-head">
+        <div class="eyebrow">02 · Covariate Balance</div>
+        <h2>Did the Matching Actually Work?</h2>
+        <p>A matched-pairs count alone doesn't prove the match is any good. This panel reports Standardized Mean Differences (SMD) for every matching covariate before and after PSM — the standard diagnostic (|SMD| &lt; 0.10 = well balanced, 0.10–0.25 = caution, &gt;0.25 = imbalance remains) that a matched-cohort analysis should not skip.</p>
+      </div>
+      <div class="card">
+        <h3>Love Plot — Standardized Mean Difference by Covariate</h3>
+        <p class="muted">Amputation vs. Salvage · dashed lines at ±0.10 and ±0.25</p>
+        <div class="chart-wrap tall"><canvas id="loveChart"></canvas></div>
+        <div class="legend-row">
+          <span><span class="dot" style="background:#4A5468"></span>Before matching</span>
+          <span><span class="dot" style="background:var(--cyan)"></span>After matching</span>
+        </div>
+      </div>
+      <div class="grid-2" style="margin-top:16px;">
+        <div class="card">
+          <h3>Balance Table</h3>
+          <table>
+            <thead><tr><th>Covariate</th><th class="num">SMD Before</th><th class="num">SMD After</th><th>Result</th></tr></thead>
+            <tbody>
+              <tr><td>Age</td><td class="num">−0.159</td><td class="num">0.071</td><td class="flag-ok">balanced</td></tr>
+              <tr><td>ISS Score</td><td class="num">0.507</td><td class="num">−0.009</td><td class="flag-ok">balanced</td></tr>
+              <tr><td>BMI</td><td class="num">−0.009</td><td class="num">0.161</td><td class="flag-warn">caution</td></tr>
+              <tr><td>Diabetes</td><td class="num">−0.012</td><td class="num">−0.042</td><td class="flag-ok">balanced</td></tr>
+              <tr><td>Mechanism: Blast</td><td class="num">0.292</td><td class="num">0.065</td><td class="flag-ok">balanced</td></tr>
+              <tr><td>Mechanism: GSW</td><td class="num">−0.113</td><td class="num">−0.202</td><td class="flag-warn">caution</td></tr>
+              <tr><td>Mechanism: Blunt</td><td class="num">−0.168</td><td class="num">0.113</td><td class="flag-warn">caution</td></tr>
+              <tr><td>Mechanism: MVC</td><td class="num">−0.063</td><td class="num">0.028</td><td class="flag-ok">balanced</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="card">
+          <h3>Reading This Table</h3>
+          <p style="color:var(--dim);font-size:12.5px;line-height:1.7;">ISS — the covariate driving most of the original confounding (SMD 0.507 pre-match) — is corrected almost entirely (−0.009 post-match). That's the matching doing its job on the variable that mattered most.</p>
+          <p style="color:var(--dim);font-size:12.5px;line-height:1.7;margin-top:10px;">BMI and GSW/Blunt mechanism land in the 0.10–0.25 caution band post-match. With only 94 pairs available, the matcher is trading some balance on secondary covariates to hold the caliper on ISS and Age — worth a sensitivity check (e.g. adding mechanism as an exact-match stratum) before treating the outcome estimate in §03 as final.</p>
+          <div class="note"><strong>This diagnostic doesn't exist in a matched-pairs-count-only report.</strong> Reporting "94 pairs matched" without a balance table is a common shortcut in comparative-effectiveness write-ups — this panel exists specifically so that shortcut isn't taken here.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-outcomes">
+      <div class="panel-head">
+        <div class="eyebrow">03 · Comparative Outcomes</div>
+        <h2>Functional Recovery, Salvage vs. Amputation</h2>
+        <p>Mixed-effects model on SMFA over 5 years of follow-up, patient-level random intercept, fit on the 94-pair matched cohort from §02.</p>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h3>SMFA Mobility Recovery Trajectory</h3>
+          <p class="muted">Mean score by days since injury (0–100, higher = better)</p>
+          <div class="chart-wrap tall"><canvas id="smfaChart"></canvas></div>
+        </div>
+        <div class="card">
+          <h3>Mixed-Effects Model — SMFA_Total</h3>
+          <p class="muted">n=940 obs / 188 matched patients</p>
+          <table>
+            <thead><tr><th>Term</th><th class="num">Coef.</th><th class="num">p</th></tr></thead>
+            <tbody>
+              <tr><td>Intercept</td><td class="num">43.16</td><td class="num">&lt;0.001</td></tr>
+              <tr><td>Amputation (vs. Salvage)</td><td class="num">−2.68</td><td class="num">&lt;0.001</td></tr>
+              <tr><td>Days since injury</td><td class="num">+0.0076/day</td><td class="num">&lt;0.001</td></tr>
+            </tbody>
+          </table>
+          <div class="note">Given §02's caution flags on BMI and mechanism balance, treat this −2.68 point gap as <strong>directionally credible but not fully adjusted</strong> — a sensitivity model stratified by mechanism is the natural next step, not a footnote. <strong>Engine:</strong> cluster-robust OLS fallback in this build sandbox <span class="pill warn">production path: statsmodels MixedLM</span>.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-prediction">
+      <div class="panel-head">
+        <div class="eyebrow">04 · Return-to-Duty Prediction</div>
+        <h2>24-Month RTD Classifier</h2>
+        <p>Gradient-boosted classifier, 10-fold stratified CV + grid search, validated here with a full ROC curve rather than a single headline AUC.</p>
+      </div>
+      <div class="kpi-row">
+        <div class="kpi"><div class="v cyan">0.686</div><div class="l">CV AUC (10-fold)</div></div>
+        <div class="kpi"><div class="v amber">0.563</div><div class="l">Holdout AUC</div></div>
+        <div class="kpi"><div class="v">550</div><div class="l">Training cohort</div></div>
+        <div class="kpi"><div class="v violet">11</div><div class="l">Input features</div></div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h3>ROC Curve — Holdout Set</h3>
+          <p class="muted">True positive rate vs. false positive rate, AUC = 0.563</p>
+          <div class="chart-wrap tall"><canvas id="rocChart"></canvas></div>
+          <div class="note">The CV AUC (0.686) and holdout AUC (0.563) diverge more than is comfortable — the curve above sits noticeably closer to the diagonal (no-skill) line than the cross-validated number alone would suggest. That gap is the actual finding here: this model's discrimination is fragile on unseen data, likely a function of sample size relative to an 11-feature model, and shouldn't be reported as "0.686 AUC" without also showing this curve.</div>
+        </div>
+        <div class="card">
+          <h3>Feature Contributions</h3>
+          <p class="muted">Relative importance (fallback attribution — see note)</p>
+          <div class="chart-wrap tall"><canvas id="shapChart"></canvas></div>
+          <div class="note"><strong>Engine:</strong> GradientBoostingClassifier fallback in this sandbox <span class="pill warn">production path: XGBoost + SHAP TreeExplainer</span>.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-klevel">
+      <div class="panel-head">
+        <div class="eyebrow">05 · Automated K-Level Classification</div>
+        <h2>Wearable-Derived Functional Class</h2>
+        <p>K-Means on daily step count + gait symmetry → clinical K-Level (0–4) → Random Forest to automate the mapping for new incoming data.</p>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h3>K-Level Distribution</h3>
+          <p class="muted">2,750 wearable-linked follow-up records</p>
+          <div class="chart-wrap"><canvas id="klevelChart"></canvas></div>
+          <div class="legend-row">
+            <span><span class="dot" style="background:#4A5468"></span>K0</span>
+            <span><span class="dot" style="background:var(--amber)"></span>K1</span>
+            <span><span class="dot" style="background:var(--cyan)"></span>K2</span>
+            <span><span class="dot" style="background:var(--violet)"></span>K3</span>
+            <span><span class="dot" style="background:var(--red)"></span>K4</span>
+          </div>
+        </div>
+        <div class="card">
+          <h3>RF Replication Accuracy</h3>
+          <div style="display:flex;align-items:baseline;gap:12px;margin:6px 0 18px;">
+            <div style="font-family:'Space Grotesk',sans-serif;font-size:42px;color:#fff;">98.9%</div>
+            <div style="color:var(--dim);font-size:12.5px;">holdout accuracy</div>
+          </div>
+          <table>
+            <thead><tr><th>Cluster</th><th class="num">Mapped Level</th></tr></thead>
+            <tbody>
+              <tr><td>Lowest step count</td><td class="num">K0</td></tr>
+              <tr><td>2nd lowest</td><td class="num">K1</td></tr>
+              <tr><td>Middle</td><td class="num">K2</td></tr>
+              <tr><td>2nd highest</td><td class="num">K3</td></tr>
+              <tr><td>Highest step count</td><td class="num">K4</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-stack">
+      <div class="panel-head">
+        <div class="eyebrow">06 · System &amp; Files</div>
+        <h2>What's In This Bundle</h2>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h3>Project Structure</h3>
+          <pre class="code">/eace_portfolio_2
+├── /data          synthetic source CSVs + generator
+├── /src           Modules 1-6 (.py) + eda_report.Rmd
+├── /app           app.py — Streamlit dashboard
+├── /outputs       this console + model artifacts + result JSON/CSV
+├── requirements.txt
+├── environment.yml
+└── Dockerfile</pre>
+        </div>
+        <div class="card">
+          <h3>Run It</h3>
+          <pre class="code">conda env create -f environment.yml
+conda activate eace-trauma-outcomes
+
+python data/generate_synthetic_data.py
+python src/outcomes_analysis.py --in ... --outdir outputs
+python src/predictive_model.py  --in ... --outdir outputs
+python src/k_level_classifier.py --in ... --outdir outputs
+
+streamlit run app/app.py</pre>
+          <div class="note">Or: <span class="mono">docker build -t eace-trauma . &amp;&amp; docker run -p 8501:8501 eace-trauma</span></div>
+        </div>
+      </div>
+      <div class="note" style="margin-top:20px;max-width:80ch;">
+        <strong>On MIMIC-III/IV</strong> — real, credentialed ICU data requiring CITI training and a signed DUA, with no military-specific fields (MOS, blast exposure, K-Level, RTD, SMFA). This build uses fully synthetic data matching the TSD §6 schema instead, so it runs end-to-end with zero real patient data — swap in credentialed DoW/VA/FITBIR/NTRR/METALS extracts via Module 1 with only column-mapping changes.
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+document.querySelectorAll('.navlist button').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.navlist button').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('panel-'+btn.dataset.panel).classList.add('active');
+    window.scrollTo({top:0, behavior:'instant'});
+  });
+});
+
+Chart.defaults.font.family = "'IBM Plex Sans', sans-serif";
+Chart.defaults.color = '#8892A6';
+Chart.defaults.font.size = 11.5;
+const gridColor = '#1D2432';
+
+new Chart(document.getElementById('mechChart'), {
+  type:'bar',
+  data:{labels:['Blast','Blunt','GSW','MVC'],
+    datasets:[{label:'Salvage',data:[128,103,110,75],backgroundColor:'#4FD1C5'},
+              {label:'Amputation',data:[60,24,29,21],backgroundColor:'#F0A860'}]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top',align:'end',labels:{boxWidth:10}}},
+    scales:{x:{grid:{display:false}},y:{grid:{color:gridColor}}}}
+});
+
+new Chart(document.getElementById('ageChart'), {
+  type:'bar',
+  data:{labels:['18-25','26-35','36-45','46+'],
+    datasets:[{label:'Salvage',data:[72,110,113,121],backgroundColor:'#4FD1C5'},
+              {label:'Amputation',data:[33,34,38,29],backgroundColor:'#F0A860'}]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top',align:'end',labels:{boxWidth:10}}},
+    scales:{x:{grid:{display:false}},y:{grid:{color:gridColor}}}}
+});
+
+new Chart(document.getElementById('cohortPie'), {
+  type:'doughnut',
+  data:{labels:['Salvage (416)','Amputation (134)'],
+    datasets:[{data:[416,134],backgroundColor:['#4FD1C5','#F0A860'],borderColor:'#12161F',borderWidth:3}]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:10}}}}
+});
+
+new Chart(document.getElementById('loveChart'), {
+  type:'bar',
+  data:{
+    labels:['Age','ISS Score','BMI','Diabetes','Mech: Blast','Mech: GSW','Mech: Blunt','Mech: MVC'],
+    datasets:[
+      {label:'Before matching', data:[-0.159,0.507,-0.009,-0.012,0.292,-0.113,-0.168,-0.063], backgroundColor:'#4A5468'},
+      {label:'After matching', data:[0.071,-0.009,0.161,-0.042,0.065,-0.202,0.113,0.028], backgroundColor:'#4FD1C5'}
+    ]
+  },
+  options:{
+    indexAxis:'y', responsive:true, maintainAspectRatio:false,
+    plugins:{legend:{position:'top',align:'end',labels:{boxWidth:10}}},
+    scales:{
+      x:{min:-0.6,max:0.6,grid:{color:gridColor},title:{display:true,text:'Standardized Mean Difference'}},
+      y:{grid:{display:false}}
+    }
+  },
+  plugins:[{
+    id:'thresholdLines',
+    afterDraw(chart){
+      const {ctx, chartArea, scales} = chart;
+      const xs = scales.x;
+      [0.10,-0.10,0.25,-0.25].forEach(v=>{
+        const x = xs.getPixelForValue(v);
+        ctx.save();
+        ctx.strokeStyle = Math.abs(v)===0.25 ? 'rgba(240,115,107,0.4)' : 'rgba(240,168,96,0.35)';
+        ctx.setLineDash([4,3]);
+        ctx.beginPath(); ctx.moveTo(x, chartArea.top); ctx.lineTo(x, chartArea.bottom); ctx.stroke();
+        ctx.restore();
+      });
+    }
+  }]
+});
+
+new Chart(document.getElementById('smfaChart'), {
+  type:'line',
+  data:{labels:[30,90,180,365,730],
+    datasets:[
+      {label:'Salvage', data:[64.3,65.7,67.1,72.7,82.0], borderColor:'#4FD1C5', backgroundColor:'rgba(79,209,197,0.08)', fill:true, tension:0.35, pointRadius:3},
+      {label:'Amputation', data:[47.5,50.4,53.3,60.9,74.0], borderColor:'#F0A860', backgroundColor:'rgba(240,168,96,0.08)', fill:true, tension:0.35, pointRadius:3}
+    ]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top',align:'end',labels:{boxWidth:10}}},
+    scales:{x:{title:{display:true,text:'Days since injury'},grid:{display:false}},
+            y:{title:{display:true,text:'SMFA Mobility'},min:30,max:90,grid:{color:gridColor}}}}
+});
+
+new Chart(document.getElementById('rocChart'), {
+  type:'line',
+  data:{
+    labels:[0.0,0.0,0.093,0.111,0.222,0.241,0.259,0.296,0.315,0.352,0.389,0.426,0.574,0.611,0.667,0.704,0.741,0.796,0.833,1.0],
+    datasets:[
+      {label:'Model (AUC=0.563)', data:[0.0,0.036,0.143,0.214,0.232,0.268,0.304,0.375,0.411,0.446,0.464,0.571,0.589,0.679,0.696,0.714,0.839,0.875,0.964,1.0],
+       borderColor:'#F0A860', backgroundColor:'rgba(240,168,96,0.08)', fill:true, tension:0.15, pointRadius:0, borderWidth:2},
+      {label:'No-skill baseline', data:[0.0,0.0,0.093,0.111,0.222,0.241,0.259,0.296,0.315,0.352,0.389,0.426,0.574,0.611,0.667,0.704,0.741,0.796,0.833,1.0],
+       borderColor:'#3A4256', borderDash:[5,4], pointRadius:0, borderWidth:1.5, fill:false}
+    ]
+  },
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top',align:'end',labels:{boxWidth:10}}},
+    scales:{x:{title:{display:true,text:'False Positive Rate'},min:0,max:1,grid:{color:gridColor}},
+            y:{title:{display:true,text:'True Positive Rate'},min:0,max:1,grid:{color:gridColor}}}}
+});
+
+new Chart(document.getElementById('shapChart'), {
+  type:'bar',
+  data:{labels:['SMFA_Emotional','BMI','PTSD_Checklist','Age','Injury_Severity_Index','SMFA_Mobility','Cohort_Type_Flag','Time_to_Rehab','ISS_Score','Surgeries_First_30d'],
+    datasets:[{data:[0.142,0.115,0.114,0.112,0.106,0.101,0.092,0.091,0.082,0.034],backgroundColor:'#9D8CF7'}]},
+  options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+    scales:{x:{grid:{color:gridColor}},y:{grid:{display:false}}}}
+});
+
+new Chart(document.getElementById('klevelChart'), {
+  type:'bar',
+  data:{labels:['K0','K1','K2','K3','K4'],
+    datasets:[{data:[395,619,760,555,421],backgroundColor:['#4A5468','#F0A860','#4FD1C5','#9D8CF7','#F0736B']}]},
+  options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+    scales:{x:{grid:{display:false}},y:{grid:{color:gridColor}}}}
+});
+</script>
+
+</body>
+</html>

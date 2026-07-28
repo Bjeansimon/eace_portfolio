@@ -1,0 +1,20 @@
+{
+  "engine": "sklearn.LinearRegression + cluster-robust SE (DEMO FALLBACK - install statsmodels for true MixedLM random-intercept model)",
+  "coefficients": {
+    "Intercept": 42.18662026178301,
+    "amputation_flag": -1.4818461538461547,
+    "Days_Since_Injury": 0.00830023065807025
+  },
+  "std_errors": {
+    "Intercept": 0.3666348832611745,
+    "amputation_flag": 0.4047715714253273,
+    "Days_Since_Injury": 0.0007668800562837153
+  },
+  "p_values": {
+    "Intercept": 0.0,
+    "amputation_flag": 0.00030455615628910415,
+    "Days_Since_Injury": 0.0
+  },
+  "n_obs": 1300,
+  "n_groups": 260
+}

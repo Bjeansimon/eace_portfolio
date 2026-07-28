@@ -1,0 +1,10 @@
+{
+  "cluster_to_klevel": {
+    "4": "K0",
+    "0": "K1",
+    "3": "K2",
+    "2": "K3",
+    "1": "K4"
+  },
+  "rf_holdout_accuracy": 0.985
+}

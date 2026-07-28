@@ -1,0 +1,50 @@
+[
+  {
+    "covariate": "Age",
+    "smd_before": -0.15852103681713356,
+    "smd_after": 0.07063329612195915,
+    "flag": "balanced"
+  },
+  {
+    "covariate": "ISS_Score",
+    "smd_before": 0.5072760808806736,
+    "smd_after": -0.009367073448083059,
+    "flag": "balanced"
+  },
+  {
+    "covariate": "BMI",
+    "smd_before": -0.008646483811566429,
+    "smd_after": 0.16079251732969793,
+    "flag": "caution"
+  },
+  {
+    "covariate": "Pre_Existing_Diabetes",
+    "smd_before": -0.011684257684204438,
+    "smd_after": -0.04194061219900217,
+    "flag": "balanced"
+  },
+  {
+    "covariate": "Mechanism: Blast",
+    "smd_before": 0.29197215953387434,
+    "smd_after": 0.06469214201726274,
+    "flag": "balanced"
+  },
+  {
+    "covariate": "Mechanism: Blunt",
+    "smd_before": -0.16777342609209545,
+    "smd_after": 0.11340959542474856,
+    "flag": "caution"
+  },
+  {
+    "covariate": "Mechanism: GSW",
+    "smd_before": -0.11251275434206934,
+    "smd_after": -0.2020305089104422,
+    "flag": "caution"
+  },
+  {
+    "covariate": "Mechanism: MVC",
+    "smd_before": -0.06300558460957556,
+    "smd_after": 0.027967241578069846,
+    "flag": "balanced"
+  }
+]
